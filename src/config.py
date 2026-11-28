@@ -26,6 +26,7 @@ CADENCE_WINDOW_SEC = 10        # cadence = rotations in this window per minute
 # Timing
 SAVE_INTERVAL_SEC = 10   # save the data at this interval
 IP_REFRESH_SEC = 30      # Wi-Fi may connect after boot
+EPD_FULL_REFRESH_SEC = 30 * 60  # full refresh of the e-paper to clear ghosting
 
 # Web
 WEB_PORT = 5000

@@ -33,7 +33,9 @@ class Display:
         self.image = None
         self.draw = None
         self.fonts = {}
-        self.last_data = {}
+        self.last_texts = {}
+        self.last_elapsed = 0
+        self.full_refreshed_at = time.monotonic()
         self.ip_address = None
         self.ip_checked_at = -config.IP_REFRESH_SEC  # refresh on the first call
 
@@ -133,51 +135,73 @@ class Display:
 
 
     def show(self, data):
-        """ Draw the values if they changed """
+        """ Draw the values only when the shown text changes """
         if not self.epd or not self.draw:
             return
-        data = dict(data, ip=self.refresh_ip_address())
+
+        ip = self.refresh_ip_address()
+        texts = {
+            'time': data['elapsed_time'],
+            'speed': f"{data['speed']:4.1f}",
+            'distance': f"{data['distance']:5.2f}",
+            'calories': f"{data['calories']:6.1f}",
+            'cadence': f"{data['cadence']:5.1f}",
+            'ip': f"IP {ip}" if ip else 'No Network',
+        }
+        if texts == self.last_texts:
+            return
+
         try:
-            if data != self.last_data:
-                # draw time
-                self.draw.rectangle([(182, 101),(244, 116)], fill = 0xFF)
-                self.draw.text((182, 101), data['elapsed_time'], font = self.fonts['font15bold'], fill = 0x0)
+            self.draw_values(texts, data['cadence'])
 
-                # self.draw speed
-                self.draw.rectangle([(70,101),(100, 116)], fill = 0xFF)
-                self.draw.text((70, 101), f"{data['speed']:4.1f}", font = self.fonts['font15bold'], fill = 0x0)
-
-                # self.draw distance
-                self.draw.rectangle([(125, 23),(169, 38)], fill = 0xFF)
-                self.draw.text((125, 23), f"{data['distance']:5.2f}", font = self.fonts['font15bold'], fill = 0x0)
-
-                # self.draw cal
-                self.draw.rectangle([(89, 40),(209, 82)], fill = 0xFF)
-                self.draw.text((89, 40), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
-
-                # self.draw ip address
-                ip = data.get('ip')
-                ip_text = f"IP {ip}" if ip else 'No Network'
-                self.draw.rectangle([(89, 86),(244, 99)], fill = 0xFF)
-                # right-aligned to the right edge of "kcal"
-                self.draw.text((243, 86), ip_text, font = self.fonts['font12'], fill = 0x0, anchor = 'ra')
-
-                # self.draw cadence
-                self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
-                max_cadence = 120  # 想定する最大cadence値
-                cadence_ratio = min(data['cadence'] / max_cadence, 1.0)  # 0-1の範囲に正規化
-                end_angle = -90 + (360 * cadence_ratio)
-                self.draw.pieslice([(15, 29), (77, 91)], start=-90, end=end_angle, fill=0x0)
-                self.draw.ellipse((29, 43, 63, 77), outline=0x0, fill=0xFF)
-                self.draw.text((31, 54), f"{data['cadence']:5.1f}", font = self.fonts['font12'], fill = 0x0)
-
+            # A full refresh clears the ghosting left by partial refreshes
+            is_reset = data.get('elapsed_seconds', 0) < self.last_elapsed
+            if is_reset or time.monotonic() - self.full_refreshed_at >= config.EPD_FULL_REFRESH_SEC:
+                self.epd.init()
+                self.epd.displayPartBaseImage(self.epd.getbuffer(self.image))
+                self.full_refreshed_at = time.monotonic()
+                logger.debug("Display fully refreshed")
+            else:
                 self.epd.displayPartial(self.epd.getbuffer(self.image))
-                self.last_data = data.copy()
+                logger.debug(f"Display updated: {texts}")
 
-                logger.debug(f"Display updated: {data['speed']}km/h, {data['distance']}km")
+            self.last_texts = texts
+            self.last_elapsed = data.get('elapsed_seconds', 0)
 
         except Exception:
             logger.exception("Failed to update the display")
+
+
+    def draw_values(self, texts, cadence):
+        """ Draw the values on the image (not sent to the e-paper yet) """
+        # time
+        self.draw.rectangle([(182, 101),(244, 116)], fill = 0xFF)
+        self.draw.text((182, 101), texts['time'], font = self.fonts['font15bold'], fill = 0x0)
+
+        # speed
+        self.draw.rectangle([(70,101),(100, 116)], fill = 0xFF)
+        self.draw.text((70, 101), texts['speed'], font = self.fonts['font15bold'], fill = 0x0)
+
+        # distance
+        self.draw.rectangle([(125, 23),(169, 38)], fill = 0xFF)
+        self.draw.text((125, 23), texts['distance'], font = self.fonts['font15bold'], fill = 0x0)
+
+        # calories
+        self.draw.rectangle([(89, 40),(209, 82)], fill = 0xFF)
+        self.draw.text((89, 40), texts['calories'], font = self.fonts['font40bold'], fill = 0x0)
+
+        # ip address, right-aligned to the right edge of "kcal"
+        self.draw.rectangle([(89, 86),(244, 99)], fill = 0xFF)
+        self.draw.text((243, 86), texts['ip'], font = self.fonts['font12'], fill = 0x0, anchor = 'ra')
+
+        # cadence
+        self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
+        max_cadence = 120  # 想定する最大cadence値
+        cadence_ratio = min(cadence / max_cadence, 1.0)  # 0-1の範囲に正規化
+        end_angle = -90 + (360 * cadence_ratio)
+        self.draw.pieslice([(15, 29), (77, 91)], start=-90, end=end_angle, fill=0x0)
+        self.draw.ellipse((29, 43, 63, 77), outline=0x0, fill=0xFF)
+        self.draw.text((31, 54), texts['cadence'], font = self.fonts['font12'], fill = 0x0)
 
 
     def close(self):
