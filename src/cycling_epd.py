@@ -8,6 +8,7 @@ import os
 import json
 import time
 import logging
+import socket
 from datetime import datetime
 
 # dir
@@ -22,6 +23,20 @@ from PIL import Image,ImageDraw,ImageFont
 DATA_FILE = '../log/cycling_data.json'
 LOG_FILE = '../log/cycling_epd.log'
 
+# Interval to refresh the IP address (Wi-Fi may connect after boot)
+IP_REFRESH_SEC = 30
+
+# Button labels shown on the top edge, right below each tact switch.
+# (label, x center of the switch in px, side of the label text from ▲)
+# x is adjusted to the actual switch positions on the device.
+# The switches are only ~60px apart, so some labels are put on the left side
+# of ▲ to avoid overlapping.
+BUTTON_LABELS = [
+    ('電源ON', 28, 'right'),    # GPIO3  (pin 5 & 9)
+    ('リセット', 159, 'left'),  # GPIO5  (pin 25 & 29)
+    ('長押OFF', 222, 'left'),   # GPIO19 (pin 35 & 39), shutdown after 1s hold
+]
+
 class CyclingEPDDisplay:
     def __init__(self):
         self.epd = None
@@ -29,6 +44,8 @@ class CyclingEPDDisplay:
         self.draw = None
         self.fonts = {}
         self.last_data = {}
+        self.ip_address = None
+        self.ip_checked_at = 0.0
 
         logging.basicConfig(
             level=logging.INFO,
@@ -74,22 +91,65 @@ class CyclingEPDDisplay:
         self.draw.rectangle([(2,2),(246,120)], fill = 0x0)
         self.draw.rectangle([(4,4),(244,118)], fill = 0xFF)
 
+        # button labels
+        self.draw_button_labels()
+
         #data
-        self.draw.text((6,6), '距離', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((82,6), 'km', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((89,23), '距離', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((171,23), 'km', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((6,101), 'スピード', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((104,101), 'km/h', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((150,101), '時間', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((89,32), '消費カロリー', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((213,72), 'kcal', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((213,65), 'kcal', font = self.fonts['font15'], fill = 0x0)
         self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill = 0xFF)
         self.draw.ellipse((29, 43, 63, 77), outline=0x0, fill = 0xFF)
 
-        # logo
-        name = "UTAGE.GAMES" # あなたのチャンネル名に変更してください（任意）
-        name_width = self.fonts['font15bold'].getlength(name)
-        self.draw.rectangle([((246 - name_width - 6), 4),(246,23)], fill = 0x0)
-        self.draw.text(((246 - name_width - 2), 4), name, font = self.fonts['font15bold'], fill = 0xFF)
+
+    def draw_button_labels(self):
+        """ Draw the function of each tact switch on the top edge """
+        # band
+        self.draw.rectangle([(4, 4), (244, 19)], fill = 0x0)
+
+        font = self.fonts['font12']
+        triangle_width = 8
+        gap = 2
+        for label, x_center, side in BUTTON_LABELS:
+            # ▲ pointing to the switch
+            tx = int(min(max(x_center - triangle_width / 2, 6), 242 - triangle_width))
+            self.draw.polygon([(tx, 15), (tx + triangle_width, 15), (tx + triangle_width / 2, 7)], fill = 0xFF)
+
+            # label
+            label_width = font.getlength(label)
+            if side == 'left':
+                lx = tx - gap - label_width
+            else:
+                lx = tx + triangle_width + gap
+            self.draw.text((int(lx), 5), label, font = font, fill = 0xFF)
+
+
+    def get_ip_address(self):
+        """ Return own IPv4 address used for outgoing traffic, or None """
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # connect() on UDP only selects a route; no packet is sent
+            s.connect(('10.255.255.255', 1))
+            return s.getsockname()[0]
+        except OSError:
+            return None
+        finally:
+            s.close()
+
+
+    def refresh_ip_address(self):
+        """ Refresh the IP address every IP_REFRESH_SEC seconds """
+        now = time.time()
+        if now - self.ip_checked_at >= IP_REFRESH_SEC:
+            ip = self.get_ip_address()
+            if ip != self.ip_address:
+                logging.info(f"IP address: {ip}")
+            self.ip_address = ip
+            self.ip_checked_at = now
+        return self.ip_address
 
 
     def load_data(self):
@@ -125,12 +185,19 @@ class CyclingEPDDisplay:
                 self.draw.text((70, 101), f"{data['speed']:4.1f}", font = self.fonts['font15bold'], fill = 0x0)
 
                 # self.draw distance
-                self.draw.rectangle([(40, 6),(78, 21)], fill = 0xFF)
-                self.draw.text((40, 6), f"{data['distance']:5.2f}", font = self.fonts['font15bold'], fill = 0x0)
+                self.draw.rectangle([(125, 23),(169, 38)], fill = 0xFF)
+                self.draw.text((125, 23), f"{data['distance']:5.2f}", font = self.fonts['font15bold'], fill = 0x0)
 
                 # self.draw cal
-                self.draw.rectangle([(89, 47),(209, 87)], fill = 0xFF)
-                self.draw.text((89, 47), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
+                self.draw.rectangle([(89, 40),(209, 82)], fill = 0xFF)
+                self.draw.text((89, 40), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
+
+                # self.draw ip address
+                ip = data.get('ip')
+                ip_text = f"IP {ip}" if ip else 'No Network'
+                self.draw.rectangle([(89, 86),(244, 99)], fill = 0xFF)
+                # right-aligned to the right edge of "kcal"
+                self.draw.text((243, 86), ip_text, font = self.fonts['font12'], fill = 0x0, anchor = 'ra')
 
                 # self.draw cadence
                 self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
@@ -174,6 +241,7 @@ class CyclingEPDDisplay:
         try:
             while True:
                 data = self.load_data()
+                data['ip'] = self.refresh_ip_address()
                 self.check_data_freshness(data)
                 self.update_display(data)
                 time.sleep(1)
