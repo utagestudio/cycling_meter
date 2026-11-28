@@ -66,9 +66,11 @@ def main():
     # GPIO: the callbacks only touch the meter's thread-safe methods or flags
     rotation_sensor = Button(config.CADENCE_PIN, pull_up=True)
     rotation_sensor.when_pressed = meter.on_rotation
-    reset_button = Button(config.RESET_PIN, pull_up=True, bounce_time=1)
+    # bounce_time: with lgpio the level must stay for this time to be a press,
+    # so keep it short (1s required a long press)
+    reset_button = Button(config.RESET_PIN, pull_up=True, bounce_time=0.05)
     reset_button.when_pressed = meter.request_reset
-    shutdown_button = Button(config.SHUTDOWN_PIN, pull_up=True, bounce_time=0.2, hold_time=1)
+    shutdown_button = Button(config.SHUTDOWN_PIN, pull_up=True, bounce_time=0.05, hold_time=1)
     shutdown_button.when_held = shutdown_requested.set
 
     # stop on `systemctl stop` (SIGTERM) as well as Ctrl+C
