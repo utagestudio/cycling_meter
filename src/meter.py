@@ -80,7 +80,9 @@ class Meter:
             recent = len(self._rotation_times)
 
         run_seconds = now - self._run_start
-        elapsed_seconds = self._saved_elapsed + int(run_seconds)
+        # round(): updates come every ~1s, so int() could stay at the same
+        # second when an interval is slightly shorter than 1s (e.g. 0.999s)
+        elapsed_seconds = self._saved_elapsed + round(run_seconds)
         window = max(min(config.CADENCE_WINDOW_SEC, run_seconds), 1.0)
         cadence = recent / window * 60
         speed = cadence * config.WHEEL_CIRCUMFERENCE_M * 60 / 1000
