@@ -2,7 +2,9 @@ from gpiozero import Button
 from subprocess import call
 import logging
 
-LOG_FILE = '../log/shutdown.log'
+import config
+
+LOG_FILE = config.LOG_DIR / 'shutdown.log'
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -13,7 +15,7 @@ logging.basicConfig(
 )
 
 # GPIO19をシャットダウンボタンに使用（GPIO20はサイクリング用）
-shutdown_button = Button(19, pull_up=True, bounce_time=0.2)
+shutdown_button = Button(config.SHUTDOWN_PIN, pull_up=True, bounce_time=0.2)
 
 def shutdown_system():
     logging.info("シャットダウンボタンが押されました")

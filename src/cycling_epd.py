@@ -11,17 +11,19 @@ import logging
 import socket
 from datetime import datetime
 
+import config
+
 # dir
-picdir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'pic')
-libdir = os.path.join(os.path.dirname(os.path.realpath(__file__)), 'lib')
+picdir = str(config.PIC_DIR)
+libdir = str(config.LIB_DIR)
 if os.path.exists(libdir):
     sys.path.append(libdir)
 
 from waveshare_epd import epd2in13_V4
 from PIL import Image,ImageDraw,ImageFont
 
-DATA_FILE = '../log/cycling_data.json'
-LOG_FILE = '../log/cycling_epd.log'
+DATA_FILE = config.DATA_FILE
+LOG_FILE = config.LOG_DIR / 'cycling_epd.log'
 
 # Interval to refresh the IP address (Wi-Fi may connect after boot)
 IP_REFRESH_SEC = 30

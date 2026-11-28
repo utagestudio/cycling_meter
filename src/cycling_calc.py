@@ -13,10 +13,12 @@ import random
 
 from gpiozero import Button
 
+import config
+
 # config
-DATA_FILE = '../log/cycling_data.json'
-LOG_FILE = '../log/cycling_calc.log'
-RESET_FILE = './cycling_reset.flag'
+DATA_FILE = config.DATA_FILE
+LOG_FILE = config.LOG_DIR / 'cycling_calc.log'
+RESET_FILE = config.LOG_DIR / 'cycling_reset.flag'
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,12 +41,12 @@ def format_elapsed(seconds):
 
 class CyclingDataCalculator:
     def __init__(self):
-        self.wheel_circumference = 4.45
-        self.calorie_factor = 0.065
+        self.wheel_circumference = config.WHEEL_CIRCUMFERENCE_M
+        self.calorie_factor = config.CALORIES_PER_ROTATION
 
         # GPIO SETTING
-        self.cadence_pin = 20
-        self.reset_pin = 5
+        self.cadence_pin = config.CADENCE_PIN
+        self.reset_pin = config.RESET_PIN
 
         # Variables
         self.num = 0.0

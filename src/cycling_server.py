@@ -4,14 +4,16 @@ import os
 from datetime import datetime
 import logging
 
-DATA_FILE = '../log/cycling_data.json'
-LOG_FILE = '../log/cycling_web.log'
-RESET_FILE = './cycling_reset.flag'
-PORT = 5000
+import config
+
+DATA_FILE = config.DATA_FILE
+LOG_FILE = config.LOG_DIR / 'cycling_web.log'
+RESET_FILE = config.LOG_DIR / 'cycling_reset.flag'
+PORT = config.WEB_PORT
 
 app = Flask(__name__,
-            template_folder='../templates',
-            static_folder='../templates',
+            template_folder=config.TEMPLATE_DIR,
+            static_folder=config.TEMPLATE_DIR,
             static_url_path='/static')
 
 logging.basicConfig(
@@ -45,7 +47,7 @@ def load_cycling_data():
 
 @app.route('/fonts/<path:filename>')
 def serve_fonts(filename):
-    return send_from_directory('./pic', filename)
+    return send_from_directory(config.PIC_DIR, filename)
 @app.route('/')
 def index():
     """ main page """
