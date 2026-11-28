@@ -22,6 +22,17 @@ from PIL import Image,ImageDraw,ImageFont
 DATA_FILE = '../log/cycling_data.json'
 LOG_FILE = '../log/cycling_epd.log'
 
+# Button labels shown on the top edge, right below each tact switch.
+# (label, x center of the switch in px, side of the label text from ▲)
+# x is estimated from the pin pitch (2.54mm ≒ 13px). Adjust it to the actual
+# switch positions if needed. The switches are only ~57px apart, so some
+# labels are put on the left side of ▲ to avoid overlapping.
+BUTTON_LABELS = [
+    ('電源ON', 40, 'right'),    # GPIO3  (pin 5 & 9)
+    ('リセット', 171, 'left'),  # GPIO5  (pin 25 & 29)
+    ('長押OFF', 228, 'left'),   # GPIO19 (pin 35 & 39), shutdown after 1s hold
+]
+
 class CyclingEPDDisplay:
     def __init__(self):
         self.epd = None
@@ -74,22 +85,40 @@ class CyclingEPDDisplay:
         self.draw.rectangle([(2,2),(246,120)], fill = 0x0)
         self.draw.rectangle([(4,4),(244,118)], fill = 0xFF)
 
+        # button labels
+        self.draw_button_labels()
+
         #data
-        self.draw.text((6,6), '距離', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((82,6), 'km', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((89,23), '距離', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((171,23), 'km', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((6,101), 'スピード', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((104,101), 'km/h', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((150,101), '時間', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((89,32), '消費カロリー', font = self.fonts['font15'], fill = 0x0)
-        self.draw.text((213,72), 'kcal', font = self.fonts['font15'], fill = 0x0)
+        self.draw.text((213,65), 'kcal', font = self.fonts['font15'], fill = 0x0)
         self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill = 0xFF)
         self.draw.ellipse((29, 43, 63, 77), outline=0x0, fill = 0xFF)
 
-        # logo
-        name = "UTAGE.GAMES" # あなたのチャンネル名に変更してください（任意）
-        name_width = self.fonts['font15bold'].getlength(name)
-        self.draw.rectangle([((246 - name_width - 6), 4),(246,23)], fill = 0x0)
-        self.draw.text(((246 - name_width - 2), 4), name, font = self.fonts['font15bold'], fill = 0xFF)
+
+    def draw_button_labels(self):
+        """ Draw the function of each tact switch on the top edge """
+        # band
+        self.draw.rectangle([(4, 4), (244, 19)], fill = 0x0)
+
+        font = self.fonts['font12']
+        triangle_width = 8
+        gap = 2
+        for label, x_center, side in BUTTON_LABELS:
+            # ▲ pointing to the switch
+            tx = int(min(max(x_center - triangle_width / 2, 6), 242 - triangle_width))
+            self.draw.polygon([(tx, 15), (tx + triangle_width, 15), (tx + triangle_width / 2, 7)], fill = 0xFF)
+
+            # label
+            label_width = font.getlength(label)
+            if side == 'left':
+                lx = tx - gap - label_width
+            else:
+                lx = tx + triangle_width + gap
+            self.draw.text((int(lx), 5), label, font = font, fill = 0xFF)
 
 
     def load_data(self):
@@ -125,12 +154,12 @@ class CyclingEPDDisplay:
                 self.draw.text((70, 101), f"{data['speed']:4.1f}", font = self.fonts['font15bold'], fill = 0x0)
 
                 # self.draw distance
-                self.draw.rectangle([(40, 6),(78, 21)], fill = 0xFF)
-                self.draw.text((40, 6), f"{data['distance']:5.2f}", font = self.fonts['font15bold'], fill = 0x0)
+                self.draw.rectangle([(125, 23),(169, 38)], fill = 0xFF)
+                self.draw.text((125, 23), f"{data['distance']:5.2f}", font = self.fonts['font15bold'], fill = 0x0)
 
                 # self.draw cal
-                self.draw.rectangle([(89, 47),(209, 87)], fill = 0xFF)
-                self.draw.text((89, 47), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
+                self.draw.rectangle([(89, 40),(209, 82)], fill = 0xFF)
+                self.draw.text((89, 40), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
 
                 # self.draw cadence
                 self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
