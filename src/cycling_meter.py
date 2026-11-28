@@ -43,10 +43,15 @@ def main():
     # Logs go to stderr. Under systemd they are kept by journald:
     #   journalctl -u cycling-meter
     # Set LOG_LEVEL=DEBUG to see every rotation and display update.
+    # The level applies only to this program's modules, not to libraries
+    # (the e-paper library logs every busy wait at DEBUG).
     logging.basicConfig(
-        level=os.environ.get('LOG_LEVEL', 'INFO').upper(),
+        level=logging.INFO,
         format='%(asctime)s %(levelname)s [%(threadName)s] %(message)s',
     )
+    level = os.environ.get('LOG_LEVEL', 'INFO').upper()
+    for name in ('cycling_meter', 'meter', 'display', 'web'):
+        logging.getLogger(name).setLevel(level)
     logging.getLogger('werkzeug').setLevel(logging.WARNING)  # no log per request
     logger.info("Cycling meter starts")
 
