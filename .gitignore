@@ -4,6 +4,7 @@ Font_bold.ttf
 lib/
 log/*
 !log/.gitkeep
+pid/
 
 # Python
 __pycache__/
