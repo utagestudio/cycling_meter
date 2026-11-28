@@ -177,8 +177,8 @@ class CyclingEPDDisplay:
         try:
             if data != self.last_data:
                 # draw time
-                self.draw.rectangle([(184, 101),(244, 116)], fill = 0xFF)
-                self.draw.text((184, 101), data['elapsed_time'], font = self.fonts['font15bold'], fill = 0x0)
+                self.draw.rectangle([(182, 101),(244, 116)], fill = 0xFF)
+                self.draw.text((182, 101), data['elapsed_time'], font = self.fonts['font15bold'], fill = 0x0)
 
                 # self.draw speed
                 self.draw.rectangle([(70,101),(100, 116)], fill = 0xFF)

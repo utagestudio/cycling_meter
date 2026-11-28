@@ -6,7 +6,7 @@
 import json
 import time
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from collections import deque
 import os
 import random
@@ -26,6 +26,16 @@ logging.basicConfig(
         # logging.StreamHandler()
     ]
 )
+
+def format_elapsed(seconds):
+    """ HH:MM:SS under 24 hours, otherwise only the number of days """
+    if seconds >= 86400:
+        days = seconds // 86400
+        return f"{days} day" if days == 1 else f"{days} days"
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}"
+
 
 class CyclingDataCalculator:
     def __init__(self):
@@ -115,11 +125,7 @@ class CyclingDataCalculator:
 
             # 経過時間を作成
             elapsed_seconds = int(current_time - self.start_time)
-            elapsed_time = str(timedelta(seconds=elapsed_seconds))
-            if elapsed_seconds < 3600:
-                elapsed_display = f"0{elapsed_time}"
-            else:
-                elapsed_display = elapsed_time
+            elapsed_display = format_elapsed(elapsed_seconds)
 
             # calculate num 毎分の回転数を計算
             if sum(self.time_queue) > 0:
