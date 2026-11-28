@@ -65,7 +65,7 @@ class Display:
         self.epd.displayPartBaseImage(self.epd.getbuffer(self.image))
 
         logger.info("E-Paper initialized")
- 
+
 
     def draw_labels(self):
         # frame
@@ -76,7 +76,7 @@ class Display:
         # button labels
         self.draw_button_labels()
 
-        #data
+        # labels and units
         self.draw.text((89,23), '距離', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((171,23), 'km', font = self.fonts['font15'], fill = 0x0)
         self.draw.text((6,101), 'スピード', font = self.fonts['font15'], fill = 0x0)
