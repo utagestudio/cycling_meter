@@ -194,8 +194,10 @@ class CyclingEPDDisplay:
 
                 # self.draw ip address
                 ip = data.get('ip')
+                ip_text = f"IP {ip}" if ip else 'No Network'
                 self.draw.rectangle([(89, 86),(244, 99)], fill = 0xFF)
-                self.draw.text((89, 86), f"IP {ip}" if ip else 'No Network', font = self.fonts['font12'], fill = 0x0)
+                # right-aligned to the right edge of "kcal"
+                self.draw.text((243, 86), ip_text, font = self.fonts['font12'], fill = 0x0, anchor = 'ra')
 
                 # self.draw cadence
                 self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
