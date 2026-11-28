@@ -82,7 +82,7 @@ body.offline .meter {
   align-items: center;
   gap: 4px 16px;
   flex-wrap: wrap;
-  padding: 8px 4px;
+  padding: 8px 0;  /* both ends line up with the black frame */
   font-size: 14px;
 
   p {

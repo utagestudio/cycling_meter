@@ -12,16 +12,19 @@
     Same layout as the e-paper (250x122px, src/display.py).
     Text y = top of the text on the e-paper + ascent of the font
     (12px: +12, 15px: +15, 40px: +39)
+    The viewBox starts at the black frame; the white margin outside it
+    is needed only on the e-paper.
   -->
-  <svg class="meter" viewBox="0 0 250 122" role="img" aria-label="エアロバイクの計測値">
+  <svg class="meter" viewBox="2 2 245 119" role="img" aria-label="エアロバイクの計測値">
     <!-- frame -->
-    <rect class="paper" x="0" y="0" width="250" height="122"/>
     <rect class="ink" x="2" y="2" width="245" height="119"/>
     <rect class="paper" x="4" y="4" width="241" height="115"/>
 
     <!-- top band: the e-paper shows the button labels here -->
     <rect class="ink" x="4" y="4" width="241" height="16"/>
-    <text class="paper-text bold" x="124.5" y="17" font-size="12" text-anchor="middle">UTAGE.GAMES</text>
+    <!-- the band joins the frame, so the black area is y=2-20. Capitals are
+         9px high, so the baseline 15.5 puts them in the middle (y=11) -->
+    <text class="paper-text bold" x="124.5" y="15.5" font-size="12" text-anchor="middle">UTAGE.GAMES</text>
 
     <!-- distance -->
     <text x="89" y="38" font-size="15">距離</text>
