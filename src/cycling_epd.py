@@ -8,6 +8,7 @@ import os
 import json
 import time
 import logging
+import socket
 from datetime import datetime
 
 # dir
@@ -21,6 +22,9 @@ from PIL import Image,ImageDraw,ImageFont
 
 DATA_FILE = '../log/cycling_data.json'
 LOG_FILE = '../log/cycling_epd.log'
+
+# Interval to refresh the IP address (Wi-Fi may connect after boot)
+IP_REFRESH_SEC = 30
 
 # Button labels shown on the top edge, right below each tact switch.
 # (label, x center of the switch in px, side of the label text from ▲)
@@ -40,6 +44,8 @@ class CyclingEPDDisplay:
         self.draw = None
         self.fonts = {}
         self.last_data = {}
+        self.ip_address = None
+        self.ip_checked_at = 0.0
 
         logging.basicConfig(
             level=logging.INFO,
@@ -121,6 +127,31 @@ class CyclingEPDDisplay:
             self.draw.text((int(lx), 5), label, font = font, fill = 0xFF)
 
 
+    def get_ip_address(self):
+        """ Return own IPv4 address used for outgoing traffic, or None """
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            # connect() on UDP only selects a route; no packet is sent
+            s.connect(('10.255.255.255', 1))
+            return s.getsockname()[0]
+        except OSError:
+            return None
+        finally:
+            s.close()
+
+
+    def refresh_ip_address(self):
+        """ Refresh the IP address every IP_REFRESH_SEC seconds """
+        now = time.time()
+        if now - self.ip_checked_at >= IP_REFRESH_SEC:
+            ip = self.get_ip_address()
+            if ip != self.ip_address:
+                logging.info(f"IP address: {ip}")
+            self.ip_address = ip
+            self.ip_checked_at = now
+        return self.ip_address
+
+
     def load_data(self):
         """Load Json Data"""
         try:
@@ -160,6 +191,11 @@ class CyclingEPDDisplay:
                 # self.draw cal
                 self.draw.rectangle([(89, 40),(209, 82)], fill = 0xFF)
                 self.draw.text((89, 40), f"{data['calories']:6.1f}", font = self.fonts['font40bold'], fill = 0x0)
+
+                # self.draw ip address
+                ip = data.get('ip')
+                self.draw.rectangle([(89, 86),(244, 99)], fill = 0xFF)
+                self.draw.text((89, 86), f"IP {ip}" if ip else 'No Network', font = self.fonts['font12'], fill = 0x0)
 
                 # self.draw cadence
                 self.draw.ellipse((15, 29, 77, 91), outline=0x0, fill=0xFF)
@@ -203,6 +239,7 @@ class CyclingEPDDisplay:
         try:
             while True:
                 data = self.load_data()
+                data['ip'] = self.refresh_ip_address()
                 self.check_data_freshness(data)
                 self.update_display(data)
                 time.sleep(1)
