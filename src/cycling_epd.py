@@ -28,13 +28,13 @@ IP_REFRESH_SEC = 30
 
 # Button labels shown on the top edge, right below each tact switch.
 # (label, x center of the switch in px, side of the label text from ▲)
-# x is estimated from the pin pitch (2.54mm ≒ 13px). Adjust it to the actual
-# switch positions if needed. The switches are only ~57px apart, so some
-# labels are put on the left side of ▲ to avoid overlapping.
+# x is adjusted to the actual switch positions on the device.
+# The switches are only ~60px apart, so some labels are put on the left side
+# of ▲ to avoid overlapping.
 BUTTON_LABELS = [
-    ('電源ON', 40, 'right'),    # GPIO3  (pin 5 & 9)
-    ('リセット', 171, 'left'),  # GPIO5  (pin 25 & 29)
-    ('長押OFF', 228, 'left'),   # GPIO19 (pin 35 & 39), shutdown after 1s hold
+    ('電源ON', 28, 'right'),    # GPIO3  (pin 5 & 9)
+    ('リセット', 159, 'left'),  # GPIO5  (pin 25 & 29)
+    ('長押OFF', 222, 'left'),   # GPIO19 (pin 35 & 39), shutdown after 1s hold
 ]
 
 class CyclingEPDDisplay:
