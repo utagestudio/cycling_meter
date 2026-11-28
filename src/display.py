@@ -1,32 +1,20 @@
-#!/usr/bin/python
-# -*- coding:utf-8 -*-
 """
-JSONファイルからデータを読み込んでE-Paperに表示させる
+Draw the meter values on the e-paper (Waveshare 2.13inch V4)
 """
-import sys
-import os
-import json
-import time
 import logging
 import socket
-from datetime import datetime
+import sys
+import time
+
+from PIL import Image, ImageDraw, ImageFont
 
 import config
 
-# dir
-picdir = str(config.PIC_DIR)
-libdir = str(config.LIB_DIR)
-if os.path.exists(libdir):
-    sys.path.append(libdir)
-
+if config.LIB_DIR.exists():
+    sys.path.append(str(config.LIB_DIR))
 from waveshare_epd import epd2in13_V4
-from PIL import Image,ImageDraw,ImageFont
 
-DATA_FILE = config.DATA_FILE
-LOG_FILE = config.LOG_DIR / 'cycling_epd.log'
-
-# Interval to refresh the IP address (Wi-Fi may connect after boot)
-IP_REFRESH_SEC = 30
+logger = logging.getLogger(__name__)
 
 # Button labels shown on the top edge, right below each tact switch.
 # (label, x center of the switch in px, side of the label text from ▲)
@@ -39,7 +27,7 @@ BUTTON_LABELS = [
     ('長押OFF', 222, 'left'),   # GPIO19 (pin 35 & 39), shutdown after 1s hold
 ]
 
-class CyclingEPDDisplay:
+class Display:
     def __init__(self):
         self.epd = None
         self.image = None
@@ -49,30 +37,20 @@ class CyclingEPDDisplay:
         self.ip_address = None
         self.ip_checked_at = 0.0
 
-        logging.basicConfig(
-            level=logging.INFO,
-            format='%(asctime)s - %(levelname)s - %(message)s',
-            handlers=[
-                logging.FileHandler(LOG_FILE),
-                # logging.StreamHandler()
-            ]
-        )
-        logging.info("電子ペーパー表示プログラム開始")
-
-    def init_epd(self):
+    def init(self):
         """ Initialize e-Paper"""
         self.epd = epd2in13_V4.EPD()
         self.epd.init()
         self.epd.Clear(0xFF)
 
         # Setup FONT
-        font_family = 'Font.ttf'
-        font_family_bold = 'Font_bold.ttf'
+        font = str(config.PIC_DIR / 'Font.ttf')
+        font_bold = str(config.PIC_DIR / 'Font_bold.ttf')
         self.fonts = {
-            'font12': ImageFont.truetype(os.path.join(picdir, font_family), 12),
-            'font15': ImageFont.truetype(os.path.join(picdir, font_family), 15),
-            'font15bold': ImageFont.truetype(os.path.join(picdir, font_family_bold), 15),
-            'font40bold': ImageFont.truetype(os.path.join(picdir, font_family_bold), 40)
+            'font12': ImageFont.truetype(font, 12),
+            'font15': ImageFont.truetype(font, 15),
+            'font15bold': ImageFont.truetype(font_bold, 15),
+            'font40bold': ImageFont.truetype(font_bold, 40)
         }
 
         # Initialize Screen
@@ -84,7 +62,7 @@ class CyclingEPDDisplay:
         self.draw_labels()
         self.epd.displayPartBaseImage(self.epd.getbuffer(self.image))
 
-        logging.info("Complete Initialize E-Paper")
+        logger.info("E-Paper initialized")
  
 
     def draw_labels(self):
@@ -145,37 +123,20 @@ class CyclingEPDDisplay:
     def refresh_ip_address(self):
         """ Refresh the IP address every IP_REFRESH_SEC seconds """
         now = time.time()
-        if now - self.ip_checked_at >= IP_REFRESH_SEC:
+        if now - self.ip_checked_at >= config.IP_REFRESH_SEC:
             ip = self.get_ip_address()
             if ip != self.ip_address:
-                logging.info(f"IP address: {ip}")
+                logger.info(f"IP address: {ip}")
             self.ip_address = ip
             self.ip_checked_at = now
         return self.ip_address
 
 
-    def load_data(self):
-        """Load Json Data"""
-        try:
-            if os.path.exists(DATA_FILE):
-                with open(DATA_FILE, 'r') as f:
-                    return json.load(f)
-        except Exception as e:
-            logging.error(f"データ読み込みエラー: {e}")
-
-        return {
-            'speed': 0.0,
-            'distance': 0.0,
-            'elapsed_time': '0:00:00',
-            'calories': 0.0,
-            'cadence': 0.0,
-        }
-
-
-    def update_display(self, data):
-        """Update Display"""
+    def show(self, data):
+        """ Draw the values if they changed """
         if not self.epd or not self.draw:
             return
+        data = dict(data, ip=self.refresh_ip_address())
         try:
             if data != self.last_data:
                 # draw time
@@ -213,57 +174,16 @@ class CyclingEPDDisplay:
                 self.epd.displayPartial(self.epd.getbuffer(self.image))
                 self.last_data = data.copy()
 
-                logging.info(f"表示更新: {data['speed']}km/h, {data['distance']}km")
+                logger.info(f"Display updated: {data['speed']}km/h, {data['distance']}km")
 
-        except Exception as e:
-            logging.error(f"Update Display Error: {e}")
-
-
-    def check_data_freshness(self,data):
-        """Check Data Freshness"""
-        try:
-            last_update = datetime.fromisoformat(data.get('last_update',''))
-            time_diff = (datetime.now() - last_update).total_seconds()
-
-            if time_diff > 10:
-                logging.warning(f"データが古い可能性があります: {time_diff:1f}秒前")
-                return False
-            return True
-        except:
-            return False
-
-    def run(self):
-        """Main"""
-        self.init_epd()
-
-        if not self.epd:
-            logging.error("E-Papger is not initialized")
-            return 
-
-        try:
-            while True:
-                data = self.load_data()
-                data['ip'] = self.refresh_ip_address()
-                self.check_data_freshness(data)
-                self.update_display(data)
-                time.sleep(1)
-
-        except KeyboardInterrupt:
-            logging.info("Display Program is halt...")
-
-        except Exception as e:
-            logging.error(f"Runtime Error: {e}")
-
-        finally:
-            if self.epd:
-                logging.info("Change E-Papger to Sleep mode")
-                self.epd.sleep()
-                epd2in13_V4.epdconfig.module_exit(cleanup=True)
+        except Exception:
+            logger.exception("Failed to update the display")
 
 
-def main ():
-    display = CyclingEPDDisplay()
-    display.run() 
-
-if __name__ == "__main__":
-    main()
+    def close(self):
+        """ Put the e-paper to sleep """
+        if self.epd:
+            logger.info("E-Paper goes to sleep")
+            self.epd.sleep()
+            epd2in13_V4.epdconfig.module_exit(cleanup=True)
+            self.epd = None

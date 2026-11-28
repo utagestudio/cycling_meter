@@ -9,6 +9,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT_DIR / 'src'
 LOG_DIR = ROOT_DIR / 'log'
 DATA_FILE = LOG_DIR / 'cycling_data.json'
+LOG_FILE = LOG_DIR / 'cycling_meter.log'
 PIC_DIR = SRC_DIR / 'pic'      # Font.ttf, Font_bold.ttf
 LIB_DIR = SRC_DIR / 'lib'      # waveshare_epd
 TEMPLATE_DIR = ROOT_DIR / 'templates'
@@ -21,6 +22,11 @@ SHUTDOWN_PIN = 19  # shutdown button (hold 1s)
 # Calculation
 WHEEL_CIRCUMFERENCE_M = 4.45   # distance per rotation
 CALORIES_PER_ROTATION = 0.065  # kcal per rotation
+CADENCE_WINDOW_SEC = 10        # cadence = rotations in this window per minute
+
+# Timing
+SAVE_INTERVAL_SEC = 10   # save the data at this interval
+IP_REFRESH_SEC = 30      # Wi-Fi may connect after boot
 
 # Web
 WEB_PORT = 5000
