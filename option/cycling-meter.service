@@ -1,18 +1,23 @@
-# Please copy to /etc/systemd/system/ and `sudo systemctl daemon-reload`
+# systemd unit for the cycling meter
+#
+# 1. Replace <user> and <repo> with your user name and the path of this repository
+# 2. sudo cp option/cycling-meter.service /etc/systemd/system/
+# 3. sudo systemctl daemon-reload && sudo systemctl enable --now cycling-meter
+#
+# Stop / start / status:  sudo systemctl stop|start|status cycling-meter
 [Unit]
-Description=Cycling Meter System
+Description=Cycling Meter
 After=network.target
-Wants=network.target
 
 [Service]
-Type=forking
-User=pi
-Group=pi
-WorkingDirectory=/home/pi/cyclingMeter
-ExecStart=/home/pi/cyclingMeter/run.sh
-ExecStop=/home/pi/cyclingMeter/stop.sh
-Restart=on-failure
+Type=simple
+User=<user>
+WorkingDirectory=<repo>
+ExecStart=/usr/bin/python3 <repo>/src/cycling_meter.py
+# restart automatically when the program dies
+Restart=always
 RestartSec=5
+Environment=PYTHONUNBUFFERED=1
 
 [Install]
 WantedBy=multi-user.target
