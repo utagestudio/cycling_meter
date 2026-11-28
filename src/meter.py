@@ -7,6 +7,11 @@ Threads:
   It only sets a flag; the reset itself is done in update().
 - update() and save() are called only from the main thread.
 - snapshot() can be called from any thread.
+
+Time differences are measured with time.monotonic(), which is not affected
+by clock adjustments (the Pi has no RTC and NTP corrects the clock after boot).
+The elapsed time is the total time the program has been running in this
+session, and it is saved with the rotation count to continue after restart.
 """
 import json
 import logging
@@ -29,7 +34,8 @@ class Meter:
 
         self._count = 0
         self._rotation_times = deque()  # times of rotations in the cadence window
-        self._start_time = time.time()
+        self._saved_elapsed = 0  # elapsed seconds before this run
+        self._run_start = time.monotonic()
         self._snapshot = {}
 
         self._load()
@@ -39,7 +45,7 @@ class Meter:
 
     def on_rotation(self):
         """ Called by the rotation sensor """
-        now = time.time()
+        now = time.monotonic()
         with self._lock:
             self._count += 1
             self._rotation_times.append(now)
@@ -56,14 +62,15 @@ class Meter:
 
     def update(self):
         """ Apply a reset request and recalculate the values """
-        now = time.time()
+        now = time.monotonic()
 
         with self._lock:
             if self._reset_requested.is_set():
                 self._reset_requested.clear()
                 self._count = 0
                 self._rotation_times.clear()
-                self._start_time = now
+                self._saved_elapsed = 0
+                self._run_start = now
                 logger.info("Session reset")
 
             while self._rotation_times and self._rotation_times[0] <= now - config.CADENCE_WINDOW_SEC:
@@ -72,8 +79,9 @@ class Meter:
             count = self._count
             recent = len(self._rotation_times)
 
-        elapsed_seconds = max(int(now - self._start_time), 0)
-        window = max(min(config.CADENCE_WINDOW_SEC, now - self._start_time), 1.0)
+        run_seconds = now - self._run_start
+        elapsed_seconds = self._saved_elapsed + int(run_seconds)
+        window = max(min(config.CADENCE_WINDOW_SEC, run_seconds), 1.0)
         cadence = recent / window * 60
         speed = cadence * config.WHEEL_CIRCUMFERENCE_M * 60 / 1000
         distance = count * config.WHEEL_CIRCUMFERENCE_M / 1000
@@ -84,6 +92,7 @@ class Meter:
             'speed': round(speed, 1),
             'distance': round(distance, 2),
             'elapsed_time': format_elapsed(elapsed_seconds),
+            'elapsed_seconds': elapsed_seconds,
             'calories': round(calories, 1),
             'cadence': round(cadence, 1),
             'num': count,
@@ -104,12 +113,13 @@ class Meter:
             logger.exception("Failed to save data")
 
     def _load(self):
-        """ Restore the rotation count saved before restart """
+        """ Restore the rotation count and the elapsed time saved before restart """
         try:
             with open(self._data_file) as f:
                 data = json.load(f)
             self._count = int(data.get('num', 0))
-            logger.info(f"Loaded saved data: num={self._count}")
+            self._saved_elapsed = int(data.get('elapsed_seconds', 0))
+            logger.info(f"Loaded saved data: num={self._count}, elapsed={self._saved_elapsed}s")
         except FileNotFoundError:
             logger.info("No saved data. Start a new session")
         except (OSError, ValueError) as e:

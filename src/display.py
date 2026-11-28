@@ -35,7 +35,7 @@ class Display:
         self.fonts = {}
         self.last_data = {}
         self.ip_address = None
-        self.ip_checked_at = 0.0
+        self.ip_checked_at = -config.IP_REFRESH_SEC  # refresh on the first call
 
     def init(self):
         """ Initialize e-Paper"""
@@ -122,7 +122,7 @@ class Display:
 
     def refresh_ip_address(self):
         """ Refresh the IP address every IP_REFRESH_SEC seconds """
-        now = time.time()
+        now = time.monotonic()
         if now - self.ip_checked_at >= config.IP_REFRESH_SEC:
             ip = self.get_ip_address()
             if ip != self.ip_address:

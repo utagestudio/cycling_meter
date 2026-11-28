@@ -65,16 +65,17 @@ def main():
     display_thread.start()
     threading.Thread(target=web.run, args=(meter,), name='web', daemon=True).start()
 
-    last_saved = time.time()
+    last_saved = time.monotonic()
     try:
         while not stop.is_set():
             # wake up at the start of each second so the elapsed time ticks evenly
+            # (the wall clock is used only for this alignment)
             stop.wait(1 - time.time() % 1)
             meter.update()
 
-            if time.time() - last_saved >= config.SAVE_INTERVAL_SEC:
+            if time.monotonic() - last_saved >= config.SAVE_INTERVAL_SEC:
                 meter.save()
-                last_saved = time.time()
+                last_saved = time.monotonic()
 
             if shutdown_requested.is_set():
                 logger.info("Shutdown button was held")
