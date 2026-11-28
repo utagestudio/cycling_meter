@@ -1,7 +1,6 @@
 """
 Web page and API that show the meter values
 """
-from datetime import datetime
 import logging
 
 from flask import Flask, render_template, jsonify, send_from_directory
@@ -9,15 +8,6 @@ from flask import Flask, render_template, jsonify, send_from_directory
 import config
 
 logger = logging.getLogger(__name__)
-
-
-def data_age(data):
-    """ Seconds since the values were calculated """
-    try:
-        last_update = datetime.fromisoformat(data.get('last_update', ''))
-        return (datetime.now() - last_update).total_seconds()
-    except ValueError:
-        return 999
 
 
 def create_app(meter):
@@ -38,10 +28,7 @@ def create_app(meter):
     @app.route('/api/data')
     def get_data():
         """ return the latest values """
-        data = dict(meter.snapshot())
-        data['data_age'] = data_age(data)
-        data['is_fresh'] = data['data_age'] < 10
-        return jsonify(data)
+        return jsonify(meter.snapshot())
 
     @app.route('/api/reset', methods=['POST'])
     def reset_session():
@@ -50,23 +37,6 @@ def create_app(meter):
         return jsonify({
             'status': 'success',
             'message': 'Sent request to session reset'
-        })
-
-    @app.route('/api/status')
-    def get_status():
-        data = meter.snapshot()
-        age = data_age(data)
-        if age < 5:
-            status = 'online'
-        elif age < 30:
-            status = 'slow'
-        else:
-            status = 'offline'
-
-        return jsonify({
-            'status': status,
-            'last_update': data.get('last_update', ''),
-            'data_file_exists': config.DATA_FILE.exists()
         })
 
     @app.errorhandler(404)
