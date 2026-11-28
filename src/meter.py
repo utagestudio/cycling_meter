@@ -34,6 +34,7 @@ class Meter:
 
         self._count = 0
         self._rotation_times = deque()  # times of rotations in the cadence window
+        self._last_signal = None  # time of the last counted rotation
         self._saved_elapsed = 0  # elapsed seconds before this run
         self._run_start = time.monotonic()
         self._snapshot = {}
@@ -47,8 +48,19 @@ class Meter:
         """ Called by the rotation sensor """
         now = time.monotonic()
         with self._lock:
+            interval = None if self._last_signal is None else now - self._last_signal
+            if interval is not None and interval < config.MIN_ROTATION_INTERVAL_SEC:
+                logger.debug(f"Ignored chattering: interval {interval:.3f}s")
+                return
+            self._last_signal = now
             self._count += 1
             self._rotation_times.append(now)
+            count = self._count
+
+        if interval is None:
+            logger.debug(f"Rotation {count}")
+        else:
+            logger.debug(f"Rotation {count}: interval {interval:.3f}s")
 
     def request_reset(self):
         """ Ask the main loop to reset the session """

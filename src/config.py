@@ -22,6 +22,9 @@ SHUTDOWN_PIN = 19  # shutdown button (hold 1s)
 WHEEL_CIRCUMFERENCE_M = 4.45   # distance per rotation
 CALORIES_PER_ROTATION = 0.065  # kcal per rotation
 CADENCE_WINDOW_SEC = 10        # cadence = rotations in this window per minute
+# Signals closer than this are chattering of the sensor and are ignored.
+# 0.1s = 600rpm, far above human cadence
+MIN_ROTATION_INTERVAL_SEC = 0.1
 
 # Timing
 SAVE_INTERVAL_SEC = 10   # save the data at this interval
