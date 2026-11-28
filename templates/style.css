@@ -152,3 +152,11 @@ html, body {
 
   }
 }
+
+/* the server cannot be reached: gray out the values */
+body.offline .wrap .frame {
+  color: #aaa;
+  .cadence .graph .circle {
+    stroke: #aaa;
+  }
+}
