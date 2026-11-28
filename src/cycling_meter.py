@@ -34,7 +34,11 @@ def display_loop(meter, stop):
     try:
         while not stop.is_set():
             display.show(meter.snapshot())
-            stop.wait(1)
+            # draw right after the main loop updates the values (x.0s), so
+            # the clock on the e-paper ticks every second. A partial refresh
+            # takes ~0.6s, which fits in a second
+            delay = 1.1 - time.time() % 1
+            stop.wait(delay - 1 if delay > 1 else delay)
     finally:
         display.close()
 
