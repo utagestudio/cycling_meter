@@ -9,8 +9,10 @@
   font-weight: bold;
 }
 
-:root{
-  --cadence-rate: 70;
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --muted: #aaa;
 }
 
 html, body {
@@ -19,144 +21,103 @@ html, body {
   font-family: 'Font', sans-serif;
 }
 
-.wrap {
-  width: 250px;
-  height: 122px;
-  box-sizing: border-box;
-  border: 2px solid white;
-  .frame {
-    width: 100%;
-    height: 100%;
-    border: 2px solid #000;
-    padding: 2px;
-    box-sizing: border-box;
-    background-color: white;
+main {
+  /* the meter fills the width (e.g. an OBS browser source), up to 1000px */
+  width: min(100vw, 1000px);
+  margin: 0 auto;
+}
 
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    grid-template-rows: auto 1fr auto;
-    grid-template-areas: "distance distance name" "cadence calorie calorie" "speed speed time";
-    .rows{
-      display: flex;
-      line-height: 1;
-      align-items: center;
-      gap: 0 4px;
-    }
-    .label{
-      font-weight: 400;
-      font-size: 15px;
-      margin: 0;
-    }
-    .value {
-      font-weight: bold;
-      text-align: right;
-    }
-    .unit {
-      line-height: 1;
-      margin: 0;
-    }
+/* --- meter (same layout as the e-paper) --- */
+.meter {
+  display: block;
+  width: 100%;
+  height: auto;
 
-    .distance{
-      grid-area: distance;
-      .value {
-        width: 5ex;
-      }
-    }
-    .name{
-      grid-area: name;
-      background-color: black;
-      color: white;
-      line-height: 1;
-      font-weight: bold;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 4px;
-      margin: -4px -4px 0 0;
-    }
-    .cadence{
-      grid-area: cadence;
-      align-self: center;
-      display: grid;
-      width: 64px;
-      aspect-ratio: 1;
-      line-height: 1;
-      font-size: 0;
-      padding: 0 7px;
-      .label{
-        display: none;
-      }
-      .value{
-        grid-area: 1/1/2/2;
-        z-index: 10;
-        place-self: center;
-        font-size: 12px;
-        background-color: white;
-        border-radius: 999px;
-        aspect-ratio: 1;
-        display: flex;
-        place-items: center;
-        padding: 4px;
-        border: 1px solid black;
-        box-sizing: border-box;
-        width: 40px;
-        justify-content: end;
-      }
-      .unit{
-        display: none;
-      }
-      .graph{
-        grid-area: 1/1/2/2;
-        .circle{
-          cx: 32px;
-          cy: 32px;
-          r: 16px;
-          fill: transparent;
-          stroke: black;
-          stroke-width: 32px;
-          stroke-dasharray: var(--cadence-rate), calc(100 - var(--cadence-rate));
-          stroke-dashoffset: 25;
-          transition: stroke-dasharray .3s ease;
-        }
-      }
-    }
-    .calories{
-      grid-area: calorie;
-      align-self: center;
-      display: grid;
-      grid-template-columns: auto auto;
-      grid-template-rows: auto auto;
-      .label{
-        grid-area: 1/1/2/3;
-      }
-      .value{
-        font-size: 40px;
-        align-self: baseline;
-        width: 5ex;
-      }
-      .unit{
-        align-self: baseline;
-      }
+  text {
+    fill: var(--ink);
+    white-space: pre;  /* keep the leading spaces that align the digits */
+  }
+  .bold {
+    font-weight: bold;
+  }
+  .ink {
+    fill: var(--ink);
+  }
+  .paper {
+    fill: var(--paper);
+  }
+  .paper-text {
+    fill: var(--paper);
+  }
 
-    }
-    .speed{
-      grid-area: speed;
-      .value {
-        width: 4ex;
-      }
-    }
-    .time{
-      grid-area: time;
-    }
-
-
+  .cadence-base,
+  .cadence-hole {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 1;
+  }
+  .cadence-pie {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 31;
+    transition: stroke-dasharray .3s ease;
   }
 }
 
 /* the server cannot be reached: gray out the values */
-body.offline .wrap .frame {
-  color: #aaa;
-  .cadence .graph .circle {
-    stroke: #aaa;
+body.offline .meter {
+  text:not(.paper-text) {
+    fill: var(--muted);
   }
+  .cadence-pie,
+  .cadence-base,
+  .cadence-hole {
+    stroke: var(--muted);
+  }
+}
+
+/* --- controls (outside the frame) --- */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  padding: 8px 0;  /* both ends line up with the black frame */
+  font-size: 14px;
+
+  p {
+    margin: 0;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #2e9d4f;
+  }
+  .last-update {
+    color: #666;
+  }
+  button {
+    margin-left: auto;
+    padding: 4px 14px;
+    font: inherit;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    background-color: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: var(--ink);
+    color: var(--paper);
+  }
+}
+
+body.offline .controls .dot {
+  background-color: #d33;
 }

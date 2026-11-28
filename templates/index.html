@@ -2,33 +2,63 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>エアロバイク データ</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="frame">
-    <div class="name">UTAGE.GAMES</div>
-    <div class="rows distance"><h1 class="label">距離</h1><strong id="distance" class="value bold">00.00</strong><p class="unit">km</p></div>
-    <div class="rows speed"><h1 class="label">スピード</h1><strong id="speed" class="value bold">00.0</strong><p class="unit">km/h</p></div>
-    <div class="rows time"><h1 class="label">時間</h1><strong id="time" class="value bold">00:00:00</strong></div>
-    <div class="rows calories"><h1 class="label">消費カロリー</h1><strong id="calories" class="value bold">0000.0</strong><p class="unit">kcal</p></div>
-    <div class="cadence"><h1 class="label">ケイデンス</h1><strong id="cadence" class="value bold">000.0</strong><p class="unit"> RPM</p>
-      <div class="graph">
-        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" stroke="black" stroke-width="1" fill="transparent" /><circle r="0" class="circle" /></svg>
-      </div>
-    </div>
+<main>
+  <!--
+    Same layout as the e-paper (250x122px, src/display.py).
+    Text y = top of the text on the e-paper + ascent of the font
+    (12px: +12, 15px: +15, 40px: +39)
+    The viewBox starts at the black frame; the white margin outside it
+    is needed only on the e-paper.
+  -->
+  <svg class="meter" viewBox="2 2 245 119" role="img" aria-label="エアロバイクの計測値">
+    <!-- frame -->
+    <rect class="ink" x="2" y="2" width="245" height="119"/>
+    <rect class="paper" x="4" y="4" width="241" height="115"/>
+
+    <!-- top band: the e-paper shows the button labels here -->
+    <rect class="ink" x="4" y="4" width="241" height="16"/>
+    <!-- the band joins the frame, so the black area is y=2-20. Capitals are
+         9px high, so the baseline 15.5 puts them in the middle (y=11) -->
+    <text class="paper-text bold" x="124.5" y="15.5" font-size="12" text-anchor="middle">UTAGE.GAMES</text>
+
+    <!-- distance -->
+    <text x="89" y="38" font-size="15">距離</text>
+    <text id="distance" class="bold" x="125" y="38" font-size="15"> 0.00</text>
+    <text x="171" y="38" font-size="15">km</text>
+
+    <!-- calories -->
+    <text id="calories" class="bold" x="89" y="79" font-size="40">   0.0</text>
+    <text x="213" y="80" font-size="15">kcal</text>
+
+    <!-- (the e-paper shows the IP address at y=86-99; left blank) -->
+
+    <!-- cadence -->
+    <circle class="cadence-base" cx="46" cy="60" r="31"/>
+    <circle id="cadence-pie" class="cadence-pie" cx="46" cy="60" r="15.5" pathLength="100"
+            transform="rotate(-90 46 60)" stroke-dasharray="0 100"/>
+    <circle class="cadence-hole" cx="46" cy="60" r="17"/>
+    <text id="cadence" x="31" y="66" font-size="12">  0.0</text>
+
+    <!-- speed / time -->
+    <text x="6" y="116" font-size="15">スピード</text>
+    <text id="speed" class="bold" x="70" y="116" font-size="15"> 0.0</text>
+    <text x="104" y="116" font-size="15">km/h</text>
+    <text x="150" y="116" font-size="15">時間</text>
+    <text id="time" class="bold" x="182" y="116" font-size="15">00:00:00</text>
+  </svg>
+
+  <div class="controls">
+    <p class="status"><span class="dot"></span><span id="status">接続待機中</span></p>
+    <p class="last-update">最終更新 <span id="last-update">-</span></p>
+    <button type="button" onclick="resetSession()">リセット</button>
   </div>
-</div>
+</main>
 
-<div class="a">
-
-  <p>状態: <span id="status">接続待機中</span></p>
-  <p>最終更新: <span id="last-update">-</span></p>
-  <p><button onclick="resetSession()">リセット</button></p>
-
-</div>
-
-<script type="text/javascript" src="/static/script.js"></script>
+<script src="/static/script.js"></script>
 </body>
 </html>
