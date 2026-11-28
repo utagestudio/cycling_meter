@@ -6,6 +6,7 @@ on the e-paper and the web page.
     python3 src/cycling_meter.py
 """
 import logging
+import os
 import signal
 import subprocess
 import threading
@@ -39,11 +40,14 @@ def display_loop(meter, stop):
 
 
 def main():
+    # Logs go to stderr. Under systemd they are kept by journald:
+    #   journalctl -u cycling-meter
+    # Set LOG_LEVEL=DEBUG to see every rotation and display update.
     logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(threadName)s - %(levelname)s - %(message)s',
-        handlers=[logging.FileHandler(config.LOG_FILE)],
+        level=os.environ.get('LOG_LEVEL', 'INFO').upper(),
+        format='%(asctime)s %(levelname)s [%(threadName)s] %(message)s',
     )
+    logging.getLogger('werkzeug').setLevel(logging.WARNING)  # no log per request
     logger.info("Cycling meter starts")
 
     meter = Meter()

@@ -9,7 +9,6 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT_DIR / 'src'
 LOG_DIR = ROOT_DIR / 'log'
 DATA_FILE = LOG_DIR / 'cycling_data.json'
-LOG_FILE = LOG_DIR / 'cycling_meter.log'
 PIC_DIR = SRC_DIR / 'pic'      # Font.ttf, Font_bold.ttf
 LIB_DIR = SRC_DIR / 'lib'      # waveshare_epd
 TEMPLATE_DIR = ROOT_DIR / 'templates'

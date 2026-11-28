@@ -69,22 +69,6 @@ def create_app(meter):
             'data_file_exists': config.DATA_FILE.exists()
         })
 
-    @app.route('/api/log')
-    def get_log():
-        """ログファイルの内容を返す（デバッグ用）"""
-        try:
-            with open(config.LOG_FILE) as f:
-                lines = f.readlines()
-            # 最新50行のみ返す
-            return jsonify({
-                'log_lines': lines[-50:],
-                'total_lines': len(lines)
-            })
-        except FileNotFoundError:
-            return jsonify({'log_lines': [], 'total_lines': 0})
-        except OSError as e:
-            return jsonify({'error': str(e)}), 500
-
     @app.errorhandler(404)
     def page_not_found(e):
         """404エラーハンドラー"""

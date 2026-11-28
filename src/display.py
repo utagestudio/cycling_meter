@@ -174,7 +174,7 @@ class Display:
                 self.epd.displayPartial(self.epd.getbuffer(self.image))
                 self.last_data = data.copy()
 
-                logger.info(f"Display updated: {data['speed']}km/h, {data['distance']}km")
+                logger.debug(f"Display updated: {data['speed']}km/h, {data['distance']}km")
 
         except Exception:
             logger.exception("Failed to update the display")
