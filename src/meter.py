@@ -34,7 +34,8 @@ class Meter:
 
         self._count = 0
         self._rotation_times = deque()  # times of rotations in the cadence window
-        self._last_signal = None  # time of the last counted rotation
+        self._last_signal = None    # time of the last signal (counted or not)
+        self._last_rotation = None  # time of the last counted rotation
         self._saved_elapsed = 0  # elapsed seconds before this run
         self._run_start = time.monotonic()
         self._snapshot = {}
@@ -48,11 +49,15 @@ class Meter:
         """ Called by the rotation sensor """
         now = time.monotonic()
         with self._lock:
-            interval = None if self._last_signal is None else now - self._last_signal
-            if interval is not None and interval < config.MIN_ROTATION_INTERVAL_SEC:
-                logger.debug(f"Ignored chattering: interval {interval:.3f}s")
-                return
+            # Count only after a quiet time since the last signal, so a long
+            # burst of chattering is still counted as one rotation
+            quiet = None if self._last_signal is None else now - self._last_signal
             self._last_signal = now
+            if quiet is not None and quiet < config.MIN_ROTATION_INTERVAL_SEC:
+                logger.debug(f"Ignored chattering: {quiet:.3f}s after the last signal")
+                return
+            interval = None if self._last_rotation is None else now - self._last_rotation
+            self._last_rotation = now
             self._count += 1
             self._rotation_times.append(now)
             count = self._count
