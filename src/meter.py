@@ -89,14 +89,13 @@ class Meter:
                 self._rotation_times.popleft()
 
             count = self._count
-            recent = len(self._rotation_times)
+            recent = list(self._rotation_times)
 
         run_seconds = now - self._run_start
         # round(): updates come every ~1s, so int() could stay at the same
         # second when an interval is slightly shorter than 1s (e.g. 0.999s)
         elapsed_seconds = self._saved_elapsed + round(run_seconds)
-        window = max(min(config.CADENCE_WINDOW_SEC, run_seconds), 1.0)
-        cadence = recent / window * 60
+        cadence = calc_cadence(recent, now)
         speed = cadence * config.WHEEL_CIRCUMFERENCE_M * 60 / 1000
         distance = count * config.WHEEL_CIRCUMFERENCE_M / 1000
         calories = count * config.CALORIES_PER_ROTATION
@@ -138,6 +137,17 @@ class Meter:
             logger.info("No saved data. Start a new session")
         except (OSError, ValueError) as e:
             logger.warning(f"Saved data is broken. Start a new session: {e}")
+
+
+def calc_cadence(times, now):
+    """ Rotations per minute from the rotation times in the cadence window.
+    Uses the average interval, or the time since the last rotation if it is
+    longer, so the cadence goes down smoothly when pedaling stops. """
+    if len(times) < 2:
+        return 0.0
+    average = (times[-1] - times[0]) / (len(times) - 1)
+    interval = max(average, now - times[-1])
+    return 60 / interval
 
 
 def format_elapsed(seconds):
